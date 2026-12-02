@@ -6,6 +6,41 @@ pickups and the room. Several guitars in one plugin, a guitar roll that knows a 
 that refuse what no guitarist can play. Free software under the AGPL-3.0 (JUCE 8 is itself available under the
 AGPL-3.0).
 
+## This fork: macOS and MPE
+
+This is an unofficial fork of [innermost47/grm-guitar-vst](https://github.com/innermost47/grm-guitar-vst) by
+Anthony Charretier, maintained by [PagePerfect](https://github.com/pageperfectco). It adds:
+
+- **macOS builds**: universal (Apple silicon and Intel) AU, VST3 and standalone
+- **MPE expression** for the ROLI Seaboard and other MPE controllers: Glide bends each note, Press sets its level,
+  Slide (CC 74) drives the amp, plus a minimum velocity, all in a new MPE tab
+- Clean Strat and Tele presets, and a fix for a crash when exporting a song on macOS
+
+Download: [GRM Guitar 0.4.2 + MPE for macOS](https://github.com/pageperfectco/grm-guitar-vst/releases/tag/v0.4.2-mpe)
+(install steps are in `INSTALL-MAC-MPE.txt` inside the zip). The source is in the
+[`mpe-mac`](https://github.com/pageperfectco/grm-guitar-vst/tree/mpe-mac) branch.
+
+## For music creators: sync representation and free tools
+
+If you write and produce music and want it placed in film, TV, ads and games,
+[Verilux Music](https://veriluxmusic.com) represents independent artists for sync licensing. You keep your
+publishing, your writer's share and your PRO royalties. Representation is non-exclusive by default, and the terms
+are published up front on the [for artists](https://veriluxmusic.com/for-artists) page.
+[Apply here](https://veriluxmusic.com/apply).
+
+Free tools for composers and songwriters:
+
+- [Split sheet generator](https://veriluxmusic.com/tools/split-sheet-generator): agree on writer and publisher
+  shares and export a signed split sheet
+- [Work-for-hire agreement](https://veriluxmusic.com/tools/work-for-hire-agreement): paperwork for session players
+  and producers so your master stays clearable
+- [One-stop self-audit](https://veriluxmusic.com/tools/one-stop-self-audit): a short quiz showing whether a track
+  can be cleared with one call
+- [Sync Digest](https://veriluxmusic.com/sync-digest), [sync calendar](https://veriluxmusic.com/sync-calendar) and
+  [glossary](https://veriluxmusic.com/glossary)
+- [The Music Income Map](https://veriluxmusic.com/music-income-map): a field guide to twenty income routes and
+  seven sync routes for music
+
 Curious how it works, want to add a feature, or build your own instrument on the same engine? Read the
 **[developer documentation](docs/README.md)**.
 
