@@ -480,7 +480,9 @@ void GRMGuitarProcessor::exportSong(const juce::File &file)
 					o.tempo = tempo;
 					o.seed = sd + 7919u * (unsigned)part.index;
 					auto perf = compiler.compile(part.song, model, o);
-					grmg::Engine e;
+					// on the heap: the engine (about 800 KB) is larger than a macOS thread's 512 KB stack
+					auto engine = std::make_unique<grmg::Engine>();
+					auto &e = *engine;
 					e.prepare(sr);
 					e.set_model(model.get());
 					e.set_performance(perf.get());

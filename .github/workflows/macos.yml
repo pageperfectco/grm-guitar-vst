@@ -25,7 +25,7 @@ jobs:
       - name: Plugin host test (renders a WAV)
         run: |
           BIN=$(find build -type f -perm -111 -name plugin_host_test | head -1)
-          lldb --batch -o run -k "bt 40" -k "thread backtrace all" -k "quit 1" -- "$BIN" "$PWD/grm-guitar-mpe-test.wav"
+          lldb --batch -o run -k "bt 40" -k "quit 1" -- "$BIN" "$PWD/grm-guitar-mpe-test.wav"
           test -s grm-guitar-mpe-test.wav
       - name: CPU test
         continue-on-error: true
