@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<GRMGuitarPreset name="Strat, position 4 (clean)" category="Electric" version="0.4.2">
+  <PARAM id="hollow" value="0.0"/>
+  <PARAM id="wood" value="5"/>
+  <PARAM id="amp_on" value="1"/>
+  <PARAM id="amp_channel_mix" value="0.0"/>
+  <PARAM id="amp_room_mix" value="0.2"/>
+  <PARAM id="cable_pf" value="500"/>
+  <PARAM id="sensor" value="3"/>
+  <PARAM id="pickup_bridge_on" value="1"/>
+  <PARAM id="pickup_bridge_split" value="1"/>
+  <PARAM id="pickup_bridge_type" value="0"/>
+  <PARAM id="pickup_middle_on" value="1"/>
+  <PARAM id="pickup_middle_type" value="0"/>
+  <PARAM id="pickup_neck_on" value="0"/>
+</GRMGuitarPreset>
