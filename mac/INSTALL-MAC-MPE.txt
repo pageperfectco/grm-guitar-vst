@@ -1,0 +1,18 @@
+GRM Guitar 0.4.2 + MPE (ROLI Seaboard), macOS universal (Apple silicon and Intel)
+Unofficial build of https://github.com/innermost47/grm-guitar-vst (AGPL-3.0). Source: https://github.com/pageperfectco/grm-guitar-vst/tree/mpe
+
+INSTALL (Terminal, in the folder you unzipped):
+  sudo rm -rf "/Library/Audio/Plug-Ins/Components/GRM Guitar.component" "/Library/Audio/Plug-Ins/VST3/GRM Guitar.vst3" "/Applications/GRM Guitar.app"
+  sudo cp -R "GRM Guitar.component" /Library/Audio/Plug-Ins/Components/
+  sudo cp -R "GRM Guitar.vst3" /Library/Audio/Plug-Ins/VST3/
+  sudo cp -R "GRM Guitar.app" /Applications/
+  sudo xattr -cr "/Library/Audio/Plug-Ins/Components/GRM Guitar.component" "/Library/Audio/Plug-Ins/VST3/GRM Guitar.vst3" "/Applications/GRM Guitar.app"
+  killall -9 AudioComponentRegistrar; rm -f ~/Library/Caches/AudioUnitCache/com.apple.audiounits.cache
+Then rescan plug-ins in your DAW.
+
+MPE tab (defaults mirror ROLI's Kontakt setup):
+  MPE expression: on
+  Pitch bend range: 48 semitones (set the same in ROLI Dashboard)
+  Press to volume: 0.55 (fully released = 45% level)
+  Slide to amp drive: 24 dB at full Slide (only when the amp is on)
+  Minimum velocity: 0.24 (about 30 of 127)

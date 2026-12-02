@@ -116,6 +116,9 @@ namespace grmg
 			t_ = 0;
 			fade_ = 1.0;
 			fade_step_ = 0.0;
+			bend_ = 1.0;
+			press_gain_ = press_target_ = 1.0;
+			press_coef_ = 1.0 - std::exp(-1.0 / (PRESS_SMOOTH_S * sr_));
 			const models::Place &pl = p.place;
 			const bool regain = p.palm && p.kind == models::Kind::strike;
 			// the planes: the pluck's share in each, the share of each one's bridge force that is heard (the plane
@@ -314,6 +317,36 @@ namespace grmg
 		bool touched() const { return hand_to_ > 0.0; }
 
 		// a new note on the same string: the old one stops in `seconds` (struck again, the string forgets it)
+		// MPE (Seaboard Glide): the string bent to `ratio` of its pitch. Every mode turns faster or slower from now on,
+		// its phase and amplitude untouched (no click); a mode bent past the Nyquist frequency is let go.
+		void set_bend(double ratio)
+		{
+			ratio = std::min(std::max(ratio, 0.05), 20.0);
+			if (!active || std::abs(ratio - bend_) < 1e-9)
+			{
+				if (!active)
+					bend_ = 1.0;
+				return;
+			}
+			const double change = (1.0 + glide_) * (ratio - bend_);
+			const double limit = 0.92 * PI * sr_;
+			for (int m = 0; m < count_; ++m)
+			{
+				const double w = rate_[(size_t)m].imag();
+				step_[(size_t)m] = cmul(step_[(size_t)m], std::polar(1.0, w * change / sr_));
+				if (w * (1.0 + glide_) * ratio > limit)
+					z_[(size_t)m] = 0.0;
+			}
+			bend_ = ratio;
+		}
+		// MPE (Seaboard Press): the note's level, reached smoothly (or at once)
+		void set_press_gain(double g, bool jump = false)
+		{
+			press_target_ = std::min(std::max(g, 0.0), 1.0);
+			if (jump)
+				press_gain_ = press_target_;
+		}
+
 		void fade_out(double seconds = 0.015)
 		{
 			fade_step_ = 1.0 / std::max(seconds * sr_, 1.0);
@@ -385,6 +418,9 @@ namespace grmg
 		long t_ = 0, regain_end_ = 0;
 		bool regain_ = false;
 		double onset_ = 0, onset_step_ = 0, fade_ = 1, fade_step_ = 0;
+		// MPE: the pitch ratio the string is bent to, the note's level from Press and its smoothing
+		double bend_ = 1.0, press_gain_ = 1.0, press_target_ = 1.0, press_coef_ = 1.0;
+		static constexpr double PRESS_SMOOTH_S = 0.008;
 		// the mode number and the plane of each ringing slot (the slots skip silent modes)
 		std::array<int, SLOTS> n_{}, plane_{};
 		std::array<cplx, SLOTS> z_{}, step_{}, rate_{};
@@ -429,7 +465,7 @@ namespace grmg
 				const double sg = free_sg_[m] + hand_ * hand_sigma_[m] + extra_[m];
 				const double wd = sg < w ? std::sqrt(w * w - sg * sg) : 1e-3; // past critical: it only creeps to rest
 				rate_[m] = cplx(-sg, wd);
-				step_[m] = std::exp(cplx(-sg, wd * (1.0 + glide_)) / sr_);
+				step_[m] = std::exp(cplx(-sg, wd * (1.0 + glide_) * bend_) / sr_);
 				for (int c = 0; c < coils_; ++c)
 					coil_vel_[(size_t)c][m] = rate_[m] * coil_disp_[(size_t)c][m];
 				fret_rate_[m] = rate_[m] * at_fret_[m];
@@ -623,6 +659,14 @@ namespace grmg
 				click_last_ = w;
 				click_env_ *= click_decay_;
 			}
+			if (press_gain_ != 1.0 || press_target_ != 1.0)
+			{
+				press_gain_ += (press_target_ - press_gain_) * press_coef_;
+				if (std::abs(press_gain_ - press_target_) < 1e-7)
+					press_gain_ = press_target_;
+				for (auto &x : o)
+					x *= press_gain_;
+			}
 			if (fade_step_ > 0)
 			{
 				fade_ -= fade_step_;
@@ -686,7 +730,7 @@ namespace grmg
 					const double change = glide - glide_;
 					for (int m = 0; m < count_; ++m)
 					{
-						const double th = rate_[(size_t)m].imag() * change / sr_, q = 0.25 * th * th, inv = 1.0 / (1.0 + q);
+						const double th = rate_[(size_t)m].imag() * change * bend_ / sr_, q = 0.25 * th * th, inv = 1.0 / (1.0 + q);
 						step_[(size_t)m] = cmul(step_[(size_t)m], cplx((1.0 - q) * inv, th * inv));
 					}
 					glide_ = glide;

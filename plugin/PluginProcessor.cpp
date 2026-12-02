@@ -180,6 +180,12 @@ juce::AudioProcessorValueTreeState::ParameterLayout GRMGuitarProcessor::createLa
 	real("volume", "Volume", 0.0f, 2.0f, 1.0f, 1.0f);
 	choice("midi_strings", "MIDI to strings", StringArray{"Lowest fret", "Channel = string"}, 0);
 	choice("midi_route", "MIDI to guitars", StringArray{"Selected guitar", "Channel = guitar"}, 0);
+	// MPE (ROLI Seaboard): Glide bends, Press sets the level, Slide (CC 74) drives the amp
+	flag("mpe_on", "MPE expression (Seaboard)", true);
+	choice("mpe_bend_range", "MPE pitch bend range (match the controller)", StringArray{"2 semitones", "12 semitones", "24 semitones", "48 semitones"}, 3);
+	real("mpe_press", "Press to volume (0: off; 0.55: 45% floor)", 0.0f, 1.0f, 0.55f);
+	real("mpe_slide_db", "Slide to amp drive (dB; 0: off; needs the amp on)", 0.0f, 36.0f, 24.0f, 0.0f, 0.5f);
+	real("mpe_vel_floor", "Minimum velocity", 0.0f, 0.8f, 0.24f);
 	flag("loop", "Loop the roll", true);
 	flag("follow_host", "Follow the host", true);
 	choice("midi_mode", "MIDI keys", StringArray{"Play notes", "Play patterns"}, 0);
@@ -671,6 +677,13 @@ void GRMGuitarProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::Mi
 			for (int g = 0; g < count; ++g)
 				if (tracks[(size_t)g]->holdsMidiNote(channel, pitch))
 					dispatch(g);
+		}
+		else if (msg.isPitchWheel() || msg.isChannelPressure() || msg.isAftertouch() ||
+				 (msg.isController() && msg.getControllerNumber() == 74))
+		{
+			// MPE expression: every guitar keeps each channel's state, the ones holding its notes answer
+			for (int g = 0; g < count; ++g)
+				dispatch(g);
 		}
 		else if (msg.isNoteOn())
 		{
