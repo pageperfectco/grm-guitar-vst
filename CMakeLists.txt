@@ -117,6 +117,10 @@ if(GRMG_BUILD_PLUGIN)
             assets/presets/electric-metal-drop-d.grmpreset
             assets/presets/electric-overdrive-blues.grmpreset
             assets/presets/electric-punk.grmpreset
+            assets/presets/electric-tele-neck.grmpreset
+            assets/presets/electric-tele-bridge.grmpreset
+            assets/presets/electric-strat-position-4.grmpreset
+            assets/presets/electric-strat-neck.grmpreset
             assets/icons/arpeggio.svg
             assets/icons/arrow-clockwise.svg
             assets/icons/arrow-counter-clockwise.svg
