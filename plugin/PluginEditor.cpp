@@ -435,6 +435,7 @@ void GRMGuitarEditor::rebuildGuitars()
 	addTab("Room", {"room_on", "room_size", "room_material", "room_distance"});
 	addTab("Player", withTunables({"human", "human_amount", "swing_cm", "feel_depth", "imperfection", "palm_coupling", "finger_noises", "finger_force"}, HAND_TUNABLES));
 	addTab("Playback", {"follow_host", "loop", "tempo", "midi_strings", "midi_route", "audition"}, false);
+	addTab("MPE", {"mpe_on", "mpe_bend_range", "mpe_press", "mpe_slide_db", "mpe_vel_floor"}, false);
 	tabs.setCurrentTabIndex(juce::jmin(shownTab, tabs.getNumTabs() - 1));
 	resized();
 }

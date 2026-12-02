@@ -443,6 +443,15 @@ void GuitarTrack::begin(bool patternModeNow, bool internalPlaying)
 		engine.voicing.*VOICE_TUNABLES[k].field = voiceParams[k]->load();
 	engine.midi_strings = state.getRawParameterValue("midi_strings")->load() > 0.5f ? grmg::Engine::MidiStrings::channel_per_string
 																					: grmg::Engine::MidiStrings::automatic;
+	// MPE
+	{
+		static constexpr double ranges[] = {2.0, 12.0, 24.0, 48.0};
+		engine.mpe.on = state.getRawParameterValue("mpe_on")->load() > 0.5f;
+		engine.mpe.bend_range = ranges[juce::jlimit(0, 3, (int)std::lround(state.getRawParameterValue("mpe_bend_range")->load()))];
+		engine.mpe.press = state.getRawParameterValue("mpe_press")->load();
+		engine.mpe.slide_db = state.getRawParameterValue("mpe_slide_db")->load();
+		engine.mpe.vel_floor = state.getRawParameterValue("mpe_vel_floor")->load();
+	}
 	// strings struck on the neck
 	const auto scope = uiFifo.read(uiFifo.getNumReady());
 	auto play = [&](int start, int size)
@@ -492,6 +501,28 @@ void GuitarTrack::midi(const juce::MidiMessage &msg)
 		engine.note_off_channel(channel);
 		return;
 	}
+	// MPE expression
+	if (msg.isPitchWheel())
+	{
+		engine.mpe_bend(channel, (msg.getPitchWheelValue() - 8192) / 8192.0);
+		return;
+	}
+	if (msg.isChannelPressure())
+	{
+		engine.mpe_pressure(channel, -1, msg.getChannelPressureValue() / 127.0);
+		return;
+	}
+	if (msg.isAftertouch())
+	{
+		engine.mpe_pressure(channel, msg.getNoteNumber(), msg.getAfterTouchValue() / 127.0);
+		return;
+	}
+	if (msg.isController())
+	{
+		if (msg.getControllerNumber() == 74)
+			engine.mpe_slide(msg.getControllerValue() / 127.0);
+		return;
+	}
 	if (keys)
 	{
 		// a key plays its pattern (its loop) from its start; another key takes over; releasing the key that holds
@@ -511,7 +542,7 @@ void GuitarTrack::midi(const juce::MidiMessage &msg)
 		return;
 	}
 	if (msg.isNoteOn())
-		engine.note_on(msg.getNoteNumber(), msg.getFloatVelocity(), channel);
+		engine.note_on(msg.getNoteNumber(), engine.mpe_velocity(msg.getFloatVelocity()), channel);
 }
 
 void GuitarTrack::playPattern(int k, bool carry)

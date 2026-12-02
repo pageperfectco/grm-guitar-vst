@@ -76,6 +76,49 @@ namespace grmg
 		};
 		MidiStrings midi_strings = MidiStrings::automatic;
 		bool live_palm = false;
+		// MPE (ROLI Seaboard and other per-note controllers): Glide (pitch bend) bends each held note's string,
+		// Press (channel or polyphonic aftertouch) sets its level, Slide (CC 74) drives the amplifier harder.
+		// Channel 1 is also the MPE master channel: its bend adds to every note's.
+		struct Mpe
+		{
+			bool on = true;
+			double bend_range = 48.0; // semitones at full Glide, as set on the controller
+			double press = 0.55;	  // how much Press takes away when released: level = 1 - press (1 - pressure)
+			double slide_db = 24.0;   // the boost into the amplifier at full Slide (amp on only)
+			double vel_floor = 0.24;  // the softest strike (0 to 1 of full)
+		} mpe;
+
+		void mpe_bend(int channel, double amount) // amount: -1 to 1
+		{
+			if (!mpe.on || channel < 1 || channel > 16)
+				return;
+			bend_[(size_t)channel] = amount;
+			for (auto &v : voices_)
+				if (v.active && v.note >= 0 && (channel == 1 || v.note_channel == channel))
+					v.set_bend(bend_ratio(v.note_channel));
+		}
+		void mpe_pressure(int channel, int pitch, double pressure) // pitch -1: the whole channel
+		{
+			if (!mpe.on || channel < 1 || channel > 16)
+				return;
+			press_seen_ = true;
+			if (pitch < 0)
+				press_[(size_t)channel] = pressure;
+			for (auto &v : voices_)
+				if (v.active && v.note >= 0 && v.note_channel == channel && (pitch < 0 || v.note == pitch))
+					v.set_press_gain(press_gain(pressure));
+		}
+		void mpe_slide(double amount) // 0 to 1
+		{
+			if (!mpe.on)
+				return;
+			slide_ = amount;
+			slide_seen_ = true;
+		}
+		double mpe_velocity(double velocity) const
+		{
+			return mpe.on ? mpe.vel_floor + (1.0 - mpe.vel_floor) * velocity : velocity;
+		}
 		double live_velocity_curve = 1.0;
 		models::Voicing voicing; // the strings' two planes (set live from the sliders)
 
@@ -209,6 +252,11 @@ namespace grmg
 			auto &voice = voices_[(size_t)best];
 			voice.note = midi;
 			voice.note_channel = channel;
+			if (mpe.on && channel >= 1 && channel <= 16)
+			{
+				voice.set_bend(bend_ratio(channel));
+				voice.set_press_gain(press_seen_ ? press_gain(press_[(size_t)channel]) : 1.0, true);
+			}
 		}
 		bool holds_midi_note(int channel, int pitch) const
 		{
@@ -331,6 +379,19 @@ namespace grmg
 		double expected_beat_ = -1.0;
 
 		AmpRig amp_proc_;
+		// MPE state, per MIDI channel (1 to 16)
+		std::array<double, 17> bend_{}, press_{};
+		bool press_seen_ = false, slide_seen_ = false;
+		double slide_ = 0.0, slide_gain_ = 1.0;
+		double bend_ratio(int channel) const
+		{
+			const double amount = bend_[(size_t)channel] + (channel != 1 ? bend_[1] : 0.0);
+			return std::pow(2.0, amount * mpe.bend_range / 12.0);
+		}
+		double press_gain(double pressure) const
+		{
+			return 1.0 - mpe.press * (1.0 - std::min(std::max(pressure, 0.0), 1.0));
+		}
 		FeedbackProcessor feedback_proc_;
 		std::array<double, BLOCK> fb_force_{};
 		std::array<float, BLOCK> speaker_{};
@@ -675,8 +736,19 @@ namespace grmg
 
 				// the amplifier; the larsen hears its speaker (or the jack's signal when there is none)
 				const bool amp = model_ && model_->amp_active;
+				// MPE Slide: a boost into the amplifier (half of it taken back after, so it mostly adds drive)
+				const double slide_target = amp && mpe.on && slide_seen_ ? std::pow(10.0, slide_ * mpe.slide_db / 20.0) : 1.0;
+				const bool boosting = amp && (slide_gain_ != 1.0 || slide_target != 1.0);
+				const double g0 = slide_gain_, dg = (slide_target - slide_gain_) / n;
+				if (boosting)
+					for (int t = 0; t < n; ++t)
+						pk[t] = (float)(pk[t] * (g0 + dg * (t + 1)));
 				if (amp)
 					amp_proc_.process(pk, n, speaker_.data());
+				if (boosting)
+					for (int t = 0; t < n; ++t)
+						pk[t] = (float)(pk[t] / std::sqrt(g0 + dg * (t + 1)));
+				slide_gain_ = amp ? slide_target : 1.0;
 				if (fb_on)
 				{
 					for (int t = 0; t < n; ++t)
