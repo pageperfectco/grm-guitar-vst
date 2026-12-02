@@ -2,7 +2,7 @@ name: macOS build (MPE)
 
 on:
   push:
-    branches: [mpe]
+    branches: [mpe, mpe-release]
     tags: ['v*-mpe']
   workflow_dispatch:
 
